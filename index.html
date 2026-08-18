@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ApexTasks - Pro Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Top Navbar -->
+    <header class="app-header">
+      <div class="header-left">
+        <div class="brand">
+          <div class="brand-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+              <path d="M2 17l10 5 10-5"></path>
+              <path d="M2 12l10 5 10-5"></path>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <span class="brand-name">ApexTasks</span>
+            <span class="brand-tag">PRO DASHBOARD</span>
+          </div>
+        </div>
+
+        <div class="date-widget">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          <span id="currentDateDisplay">Loading date...</span>
+        </div>
+      </div>
+
+      <div class="header-center">
+        <div class="search-box">
+          <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" id="searchInput" placeholder="Search tasks, descriptions, subtasks..." autocomplete="off">
+          <button id="clearSearchBtn" class="clear-search-btn" style="display: none;" title="Clear search">&times;</button>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <button id="backupBtn" class="btn-secondary" title="Export or Import JSON Data">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          <span>Data Backup</span>
+        </button>
+
+        <button id="openAddTaskBtn" class="btn-primary">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span>New Task</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <div class="app-body">
+      <!-- Sidebar Nav -->
+      <aside class="sidebar">
+        <div class="nav-section">
+          <h3 class="nav-section-title">VIEWS</h3>
+          <ul class="nav-list">
+            <li class="nav-item active" data-view="all">
+              <div class="nav-item-content">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                  <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                  <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+                  <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                </svg>
+                <span>All Tasks</span>
+              </div>
+              <span class="count-badge" id="countAll">0</span>
+            </li>
+            <li class="nav-item" data-view="today">
+              <div class="nav-item-content">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+                <span>Due Today</span>
+              </div>
+              <span class="count-badge" id="countToday">0</span>
+            </li>
+            <li class="nav-item" data-view="upcoming">
+              <div class="nav-item-content">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path>
+                  <polyline points="13 2 13 9 20 9"></polyline>
+                </svg>
+                <span>Upcoming</span>
+              </div>
+              <span class="count-badge" id="countUpcoming">0</span>
+            </li>
+            <li class="nav-item" data-view="starred">
+              <div class="nav-item-content">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                </svg>
+                <span>Starred</span>
+              </div>
+              <span class="count-badge" id="countStarred">0</span>
+            </li>
+            <li class="nav-item" data-view="completed">
+              <div class="nav-item-content">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                  <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+                <span>Completed</span>
+              </div>
+              <span class="count-badge" id="countCompleted">0</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="nav-section">
+          <div class="section-header-flex">
+            <h3 class="nav-section-title">CATEGORIES</h3>
+            <button id="addCategoryQuickBtn" class="icon-btn-sm" title="Filter reset">+</button>
+          </div>
+          <ul class="nav-list" id="categoryList">
+            <li class="nav-item category-item active" data-category="all">
+              <div class="nav-item-content">
+                <span class="cat-dot cat-dot-all"></span>
+                <span>All Categories</span>
+              </div>
+            </li>
+            <li class="nav-item category-item" data-category="Work">
+              <div class="nav-item-content">
+                <span class="cat-dot cat-dot-work"></span>
+                <span>Work</span>
+              </div>
+              <span class="count-badge" id="catCountWork">0</span>
+            </li>
+            <li class="nav-item category-item" data-category="Personal">
+              <div class="nav-item-content">
+                <span class="cat-dot cat-dot-personal"></span>
+                <span>Personal</span>
+              </div>
+              <span class="count-badge" id="catCountPersonal">0</span>
+            </li>
+            <li class="nav-item category-item" data-category="Design">
+              <div class="nav-item-content">
+                <span class="cat-dot cat-dot-design"></span>
+                <span>Design</span>
+              </div>
+              <span class="count-badge" id="catCountDesign">0</span>
+            </li>
+            <li class="nav-item category-item" data-category="Development">
+              <div class="nav-item-content">
+                <span class="cat-dot cat-dot-dev"></span>
+                <span>Development</span>
+              </div>
+              <span class="count-badge" id="catCountDev">0</span>
+            </li>
+            <li class="nav-item category-item" data-category="Health">
+              <div class="nav-item-content">
+                <span class="cat-dot cat-dot-health"></span>
+                <span>Health</span>
+              </div>
+              <span class="count-badge" id="catCountHealth">0</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="sidebar-footer">
+          <button id="clearCompletedBtn" class="btn-sidebar-danger">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+            </svg>
+            <span>Clear Completed</span>
+          </button>
+          <button id="loadDemoDataBtn" class="btn-sidebar-link">Reset Sample Tasks</button>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <main class="main-content">
+        <!-- Dashboard Stats Grid -->
+        <section class="stats-grid">
+          <div class="stat-card stat-total">
+            <div class="stat-header">
+              <span class="stat-title">Total Tasks</span>
+              <div class="stat-icon-wrapper icon-blue">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                  <line x1="16" y1="13" x2="8" y2="13"></line>
+                  <line x1="16" y1="17" x2="8" y2="17"></line>
+                  <polyline points="10 9 9 9 8 9"></polyline>
+                </svg>
+              </div>
+            </div>
+            <div class="stat-value" id="statTotalValue">0</div>
+            <div class="stat-footer">
+              <span class="stat-subtext" id="statTotalSubtext">System active</span>
+            </div>
+          </div>
+
+          <div class="stat-card stat-completed">
+            <div class="stat-header">
+              <span class="stat-title">Completion Rate</span>
+              <div class="stat-icon-wrapper icon-green">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                  <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+              </div>
+            </div>
+            <div class="stat-value-group">
+              <div class="stat-value" id="statCompletionRate">0%</div>
+              <div class="progress-ring-mini">
+                <svg width="40" height="40" viewBox="0 0 36 36">
+                  <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="4"/>
+                  <path id="statCircleProgress" class="circle-fill" stroke-dasharray="0, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#10b981" stroke-width="4" stroke-linecap="round"/>
+                </svg>
+              </div>
+            </div>
+            <div class="stat-progress-bar-bg">
+              <div class="stat-progress-bar-fill" id="statProgressBar"></div>
+            </div>
+          </div>
+
+          <div class="stat-card stat-pending">
+            <div class="stat-header">
+              <span class="stat-title">Pending Tasks</span>
+              <div class="stat-icon-wrapper icon-amber">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+              </div>
+            </div>
+            <div class="stat-value" id="statPendingValue">0</div>
+            <div class="stat-footer">
+              <span class="stat-subtext" id="statPendingSubtext">0 require attention</span>
+            </div>
+          </div>
+
+          <div class="stat-card stat-high-priority">
+            <div class="stat-header">
+              <span class="stat-title">High Priority</span>
+              <div class="stat-icon-wrapper icon-red">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 3.5z"></path>
+                </svg>
+              </div>
+            </div>
+            <div class="stat-value" id="statHighPriorityValue">0</div>
+            <div class="stat-footer">
+              <span class="stat-subtext" id="statHighPrioritySubtext">Urgent items pending</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Controls Toolbar -->
+        <section class="controls-toolbar">
+          <div class="view-header-title">
+            <h2 id="activeViewTitle">All Tasks</h2>
+            <span class="view-task-counter" id="activeViewCount">0 tasks</span>
+          </div>
+
+          <div class="toolbar-actions">
+            <!-- Priority Filter -->
+            <div class="select-wrapper">
+              <label for="priorityFilterSelect" class="sr-only">Priority</label>
+              <select id="priorityFilterSelect" class="custom-select">
+                <option value="all">All Priorities</option>
+                <option value="urgent">🔴 Urgent</option>
+                <option value="high">🟠 High</option>
+                <option value="medium">🟡 Medium</option>
+                <option value="low">🟢 Low</option>
+              </select>
+            </div>
+
+            <!-- Sort By -->
+            <div class="select-wrapper">
+              <label for="sortBySelect" class="sr-only">Sort By</label>
+              <select id="sortBySelect" class="custom-select">
+                <option value="created-desc">Newest First</option>
+                <option value="created-asc">Oldest First</option>
+                <option value="duedate-asc">Due Date (Earliest)</option>
+                <option value="priority-desc">Priority (Highest)</option>
+                <option value="title-asc">Title (A - Z)</option>
+              </select>
+            </div>
+
+            <!-- View Switcher -->
+            <div class="view-toggle-group">
+              <button id="viewModeListBtn" class="toggle-btn active" title="List View">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="8" y1="6" x2="21" y2="6"></line>
+                  <line x1="8" y1="12" x2="21" y2="12"></line>
+                  <line x1="8" y1="18" x2="21" y2="18"></line>
+                  <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                  <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                  <line x1="3" y1="18" x2="3.01" y2="18"></line>
+                </svg>
+              </button>
+              <button id="viewModeGridBtn" class="toggle-btn" title="Board / Grid View">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="3" width="7" height="7"></rect>
+                  <rect x="14" y="3" width="7" height="7"></rect>
+                  <rect x="14" y="14" width="7" height="7"></rect>
+                  <rect x="3" y="14" width="7" height="7"></rect>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tasks Display Container -->
+        <section class="tasks-container list-layout" id="tasksContainer">
+          <!-- Dynamically populated tasks will render here -->
+        </section>
+
+        <!-- Empty State Container -->
+        <div id="emptyState" class="empty-state" style="display: none;">
+          <div class="empty-icon-circle">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="9" y1="15" x2="15" y2="15"></line>
+            </svg>
+          </div>
+          <h3 id="emptyStateTitle">No tasks found</h3>
+          <p id="emptyStateDesc">Create a new task or adjust your filters to see your work items.</p>
+          <button id="emptyStateCreateBtn" class="btn-primary mt-4">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>Create New Task</span>
+          </button>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Create / Edit Task Modal -->
+  <div id="taskModal" class="modal-overlay" style="display: none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalTitle">Create New Task</h3>
+        <button id="closeModalBtn" class="close-btn">&times;</button>
+      </div>
+      <form id="taskForm" class="modal-body">
+        <input type="hidden" id="taskIdInput" value="">
+        
+        <div class="form-group">
+          <label for="taskTitleInput">Task Title <span class="required">*</span></label>
+          <input type="text" id="taskTitleInput" placeholder="e.g. Design wireframes for mobile checkout flow" required maxlength="120">
+        </div>
+
+        <div class="form-group">
+          <label for="taskDescInput">Description</label>
+          <textarea id="taskDescInput" rows="3" placeholder="Add detailed notes, acceptance criteria, or links..."></textarea>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group flex-1">
+            <label for="taskCategorySelect">Category</label>
+            <select id="taskCategorySelect" class="custom-select">
+              <option value="Work">Work</option>
+              <option value="Personal">Personal</option>
+              <option value="Design">Design</option>
+              <option value="Development">Development</option>
+              <option value="Health">Health</option>
+            </select>
+          </div>
+
+          <div class="form-group flex-1">
+            <label for="taskPrioritySelect">Priority</label>
+            <select id="taskPrioritySelect" class="custom-select">
+              <option value="low">🟢 Low</option>
+              <option value="medium" selected>🟡 Medium</option>
+              <option value="high">🟠 High</option>
+              <option value="urgent">🔴 Urgent</option>
+            </select>
+          </div>
+
+          <div class="form-group flex-1">
+            <label for="taskDueDateInput">Due Date</label>
+            <input type="date" id="taskDueDateInput" class="custom-date-input">
+          </div>
+        </div>
+
+        <!-- Subtasks Section -->
+        <div class="form-group">
+          <label>Subtasks</label>
+          <div class="subtask-input-row">
+            <input type="text" id="subtaskNewInput" placeholder="Add subtask item and press Enter..." maxlength="80">
+            <button type="button" id="addSubtaskBtn" class="btn-secondary">Add</button>
+          </div>
+          <ul id="subtaskListModal" class="subtask-builder-list">
+            <!-- Dynamic subtasks inside modal -->
+          </ul>
+        </div>
+
+        <div class="form-group checkbox-group">
+          <label class="custom-checkbox-label">
+            <input type="checkbox" id="taskStarredCheckbox">
+            <span class="checkbox-custom"></span>
+            <span class="checkbox-text">Star / Pin this task to top</span>
+          </label>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="cancelTaskBtn" class="btn-tertiary">Cancel</button>
+          <button type="submit" class="btn-primary">Save Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Data Backup Modal -->
+  <div id="backupModal" class="modal-overlay" style="display: none;">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <h3>Data Import & Export</h3>
+        <button id="closeBackupModalBtn" class="close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="backup-info">All your tasks are safely persisted in your browser's WebStorage (LocalStorage). You can export your dataset to JSON or restore from a JSON backup file.</p>
+        
+        <div class="backup-actions">
+          <div class="backup-card">
+            <h4>Export Data</h4>
+            <p>Download a backup JSON file containing all your tasks and configurations.</p>
+            <button id="exportJsonBtn" class="btn-secondary w-full">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>Download Backup (.json)</span>
+            </button>
+          </div>
+
+          <div class="backup-card">
+            <h4>Import Data</h4>
+            <p>Load tasks from a previously saved JSON file.</p>
+            <input type="file" id="importJsonInput" accept=".json" style="display: none;">
+            <button id="importJsonBtn" class="btn-secondary w-full">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+              <span>Select File to Import</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
