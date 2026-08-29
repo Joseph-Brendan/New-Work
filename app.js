@@ -9,6 +9,7 @@
   // Constants & Storage Keys
   const STORAGE_KEY_TASKS = 'apextasks_db_tasks_v1';
   const STORAGE_KEY_VIEW = 'apextasks_db_view_v1';
+  const STORAGE_KEY_SORT = 'apextasks_db_sort_v1';
 
   // State Management
   let state = {
@@ -21,6 +22,9 @@
     viewMode: 'list',           // 'list' or 'grid'
     modalSubtasks: []           // Transient subtask list for task modal
   };
+
+  // Id of the task card currently being dragged (HTML5 Drag and Drop API), null when idle
+  let draggedTaskId = null;
 
   // Initial Sample Tasks (Populated on first visit)
   const SAMPLE_TASKS = [
@@ -188,6 +192,7 @@
   function init() {
     renderCurrentDate();
     loadStateFromStorage();
+    DOM.sortBySelect.value = state.sortBy;
     setupEventListeners();
     renderApp();
   }
@@ -207,6 +212,11 @@
       const savedView = localStorage.getItem(STORAGE_KEY_VIEW);
       if (savedView) {
         state.viewMode = savedView;
+      }
+
+      const savedSort = localStorage.getItem(STORAGE_KEY_SORT);
+      if (savedSort) {
+        state.sortBy = savedSort;
       }
     } catch (err) {
       console.error('Error reading WebStorage:', err);
@@ -228,6 +238,14 @@
       localStorage.setItem(STORAGE_KEY_VIEW, state.viewMode);
     } catch (err) {
       console.error('Error writing view preference:', err);
+    }
+  }
+
+  function saveSortPreference() {
+    try {
+      localStorage.setItem(STORAGE_KEY_SORT, state.sortBy);
+    } catch (err) {
+      console.error('Error writing sort preference:', err);
     }
   }
 
@@ -315,6 +333,10 @@
 
       return true;
     }).sort((a, b) => {
+      // Manual drag & drop order takes full control and ignores the starred pin below,
+      // since Array.prototype.filter above already preserves state.tasks array order.
+      if (state.sortBy === 'manual') return 0;
+
       // Always keep starred tasks on top unless sorting specifically requested
       if (a.starred !== b.starred) return b.starred ? 1 : -1;
 
@@ -441,7 +463,14 @@
     }
 
     return `
-      <div class="task-card ${isCompleted ? 'completed' : ''}" data-task-id="${task.id}">
+      <div class="task-card ${isCompleted ? 'completed' : ''}" data-task-id="${task.id}" draggable="true">
+        <div class="drag-handle" title="Drag to reorder or drop on a sidebar category/view">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="9" cy="6" r="1.5"></circle><circle cx="15" cy="6" r="1.5"></circle>
+            <circle cx="9" cy="12" r="1.5"></circle><circle cx="15" cy="12" r="1.5"></circle>
+            <circle cx="9" cy="18" r="1.5"></circle><circle cx="15" cy="18" r="1.5"></circle>
+          </svg>
+        </div>
         <div class="task-left">
           <button class="task-checkbox-btn" onclick="window.ApexApp.toggleComplete('${task.id}')" title="${isCompleted ? 'Mark incomplete' : 'Mark complete'}">
             ${isCompleted ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>' : ''}
@@ -548,6 +577,7 @@
 
     DOM.sortBySelect.addEventListener('change', (e) => {
       state.sortBy = e.target.value;
+      saveSortPreference();
       renderTaskList();
     });
 
@@ -590,6 +620,181 @@
     DOM.exportJsonBtn.addEventListener('click', exportDataAsJson);
     DOM.importJsonBtn.addEventListener('click', () => DOM.importJsonInput.click());
     DOM.importJsonInput.addEventListener('change', importDataFromJson);
+
+    // Drag & Drop: reorder task cards within the list/grid
+    DOM.tasksContainer.addEventListener('dragstart', handleTaskDragStart);
+    DOM.tasksContainer.addEventListener('dragend', handleTaskDragEnd);
+    DOM.tasksContainer.addEventListener('dragover', handleContainerDragOver);
+    DOM.tasksContainer.addEventListener('drop', handleContainerDrop);
+
+    // Drag & Drop: drop a task card onto the sidebar to move it between categories/views
+    DOM.categoryItems.forEach(item => {
+      if (item.dataset.category === 'all') return;
+      item.addEventListener('dragover', handleSidebarDragOver);
+      item.addEventListener('dragleave', handleSidebarDragLeave);
+      item.addEventListener('drop', handleCategoryDrop);
+    });
+    DOM.navItems.forEach(item => {
+      if (item.dataset.view !== 'starred' && item.dataset.view !== 'completed') return;
+      item.addEventListener('dragover', handleSidebarDragOver);
+      item.addEventListener('dragleave', handleSidebarDragLeave);
+      item.addEventListener('drop', handleViewDrop);
+    });
+  }
+
+  // Drag & Drop Implementation (HTML5 Drag and Drop API)
+  function handleTaskDragStart(e) {
+    const card = e.target.closest('.task-card');
+    if (!card) return;
+
+    draggedTaskId = card.dataset.taskId;
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', draggedTaskId);
+    // Deferred so the browser captures the pre-drag appearance as the drag image
+    setTimeout(() => card.classList.add('dragging'), 0);
+  }
+
+  function handleTaskDragEnd(e) {
+    const card = e.target.closest('.task-card');
+    if (card) card.classList.remove('dragging');
+    clearDragIndicators();
+    draggedTaskId = null;
+  }
+
+  function handleContainerDragOver(e) {
+    if (!draggedTaskId) return;
+    const card = e.target.closest('.task-card');
+    if (!card || card.dataset.taskId === draggedTaskId) return;
+
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+
+    clearDragIndicators();
+    const position = getDragInsertPosition(e, card);
+    card.classList.add(position === 'before' ? 'drag-insert-before' : 'drag-insert-after');
+  }
+
+  function handleContainerDrop(e) {
+    if (!draggedTaskId) return;
+    const card = e.target.closest('.task-card');
+    if (!card || card.dataset.taskId === draggedTaskId) {
+      clearDragIndicators();
+      return;
+    }
+
+    e.preventDefault();
+    const position = getDragInsertPosition(e, card);
+    reorderTask(draggedTaskId, card.dataset.taskId, position);
+    clearDragIndicators();
+  }
+
+  // Decides whether the dragged card should land before or after the hovered card,
+  // reading the dominant axis for the current layout (vertical list vs. wrapping grid)
+  function getDragInsertPosition(e, targetEl) {
+    const rect = targetEl.getBoundingClientRect();
+    if (state.viewMode === 'grid') {
+      return (e.clientX - rect.left) < rect.width / 2 ? 'before' : 'after';
+    }
+    return (e.clientY - rect.top) < rect.height / 2 ? 'before' : 'after';
+  }
+
+  function clearDragIndicators() {
+    DOM.tasksContainer.querySelectorAll('.task-card').forEach(c => {
+      c.classList.remove('drag-insert-before', 'drag-insert-after');
+    });
+  }
+
+  // Reorders the master tasks array (the source of truth for 'manual' sort order)
+  function reorderTask(draggedId, targetId, position) {
+    const draggedIndex = state.tasks.findIndex(t => t.id === draggedId);
+    if (draggedIndex === -1) return;
+
+    const [draggedTask] = state.tasks.splice(draggedIndex, 1);
+    let targetIndex = state.tasks.findIndex(t => t.id === targetId);
+    if (targetIndex === -1) targetIndex = state.tasks.length;
+    if (position === 'after') targetIndex += 1;
+
+    state.tasks.splice(targetIndex, 0, draggedTask);
+
+    const switchedToManual = state.sortBy !== 'manual';
+    if (switchedToManual) {
+      state.sortBy = 'manual';
+      DOM.sortBySelect.value = 'manual';
+      saveSortPreference();
+    }
+
+    saveTasksToStorage();
+    renderApp();
+    showToast(switchedToManual ? 'Reordered — switched to Custom Order' : 'Task reordered', 'success');
+  }
+
+  function handleSidebarDragOver(e) {
+    if (!draggedTaskId) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    e.currentTarget.classList.add('drop-target-active');
+  }
+
+  function handleSidebarDragLeave(e) {
+    e.currentTarget.classList.remove('drop-target-active');
+  }
+
+  function handleCategoryDrop(e) {
+    if (!draggedTaskId) return;
+    e.preventDefault();
+    e.currentTarget.classList.remove('drop-target-active');
+    moveTaskToCategory(draggedTaskId, e.currentTarget.dataset.category);
+  }
+
+  function handleViewDrop(e) {
+    if (!draggedTaskId) return;
+    e.preventDefault();
+    e.currentTarget.classList.remove('drop-target-active');
+    const view = e.currentTarget.dataset.view;
+    if (view === 'starred') setTaskStarredFromDrop(draggedTaskId);
+    else if (view === 'completed') setTaskCompletedFromDrop(draggedTaskId);
+  }
+
+  function moveTaskToCategory(taskId, category) {
+    const task = state.tasks.find(t => t.id === taskId);
+    if (!task) return;
+    if (task.category === category) {
+      showToast(`Task is already in ${category}`, 'warning');
+      return;
+    }
+
+    task.category = category;
+    saveTasksToStorage();
+    renderApp();
+    showToast(`Moved "${task.title.substring(0, 28)}" to ${category}`, 'success');
+  }
+
+  function setTaskStarredFromDrop(taskId) {
+    const task = state.tasks.find(t => t.id === taskId);
+    if (!task) return;
+    if (task.starred) {
+      showToast('Task is already starred', 'warning');
+      return;
+    }
+
+    task.starred = true;
+    saveTasksToStorage();
+    renderApp();
+    showToast(`Starred "${task.title.substring(0, 28)}"`, 'success');
+  }
+
+  function setTaskCompletedFromDrop(taskId) {
+    const task = state.tasks.find(t => t.id === taskId);
+    if (!task) return;
+    if (task.completed) {
+      showToast('Task is already completed', 'warning');
+      return;
+    }
+
+    task.completed = true;
+    saveTasksToStorage();
+    renderApp();
+    showToast(`Completed "${task.title.substring(0, 28)}" 🎉`, 'success');
   }
 
   // Task Actions Implementation
